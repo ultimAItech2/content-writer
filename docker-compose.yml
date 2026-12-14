@@ -1,0 +1,15 @@
+# Local/EC2 Postgres. On EC2 you can use this or point DATABASE_URL at RDS instead.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: contenthub
+      POSTGRES_PASSWORD: contenthub
+      POSTGRES_DB: contenthub
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

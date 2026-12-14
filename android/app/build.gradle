@@ -1,0 +1,70 @@
+plugins {
+    id "com.android.application"
+}
+
+def twa = new Properties()
+file("../twa.properties").withInputStream { twa.load(it) }
+
+def hostName = twa.getProperty("hostName")
+def launchUrl = "https://${hostName}${twa.getProperty("launchPath", "/")}"
+def appId = twa.getProperty("applicationId")
+
+android {
+    namespace "com.contenthub.twa"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId appId
+        minSdk 24
+        targetSdk 36
+        versionCode((project.findProperty("versionCode") ?: twa.getProperty("versionCode")) as int)
+        versionName((project.findProperty("versionName") ?: twa.getProperty("versionName")) as String)
+
+        manifestPlaceholders = [hostName: hostName]
+
+        resValue "string", "appName", twa.getProperty("appName")
+        resValue "string", "launcherName", twa.getProperty("launcherName")
+        resValue "string", "launchUrl", launchUrl
+        resValue "string", "providerAuthority", "${appId}.fileprovider"
+        resValue "string", "assetStatements",
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${hostName}\\\"}}]"
+        resValue "color", "colorPrimary", twa.getProperty("themeColor")
+        resValue "color", "navigationColor", twa.getProperty("navigationColor")
+        resValue "color", "backgroundColor", twa.getProperty("backgroundColor")
+    }
+
+    // Release signing comes from environment variables (never commit the keystore).
+    // Without them, bundleRelease produces an unsigned .aab (fine for a local check, not for Play).
+    signingConfigs {
+        release {
+            def ks = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        resValues true
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+}
